@@ -1,0 +1,13 @@
+file '/home/hatch/workspace/hackathon-coingecko/realworth/video/c1.png'
+duration 6
+file '/home/hatch/workspace/hackathon-coingecko/realworth/video/s1.png'
+duration 8
+file '/home/hatch/workspace/hackathon-coingecko/realworth/video/s2.png'
+duration 8
+file '/home/hatch/workspace/hackathon-coingecko/realworth/video/s3.png'
+duration 7
+file '/home/hatch/workspace/hackathon-coingecko/realworth/video/s4.png'
+duration 6
+file '/home/hatch/workspace/hackathon-coingecko/realworth/video/c2.png'
+duration 5
+file '/home/hatch/workspace/hackathon-coingecko/realworth/video/c2.png'

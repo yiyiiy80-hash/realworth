@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RealWorth — What is your Solana wallet really worth?</title>
+<meta name="description" content="Paste a Solana wallet. RealWorth shows nominal value vs realizable value, discounting long-tail tokens with no real exit liquidity. Data by CoinGecko API.">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90' fill='%232ee6a8'%3E◈%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">◈</span> RealWorth</div>
+  <div class="badge" id="modeBadge">LIVE DATA</div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Your wallet says $X.<br><span class="accent">Reality says $Y.</span></h1>
+    <p class="sub">Long-tail tokens can look rich on paper and be impossible to sell.
+    RealWorth values every position by what its pool can actually absorb —
+    live CoinGecko liquidity &amp; volume, transparent math, no wallet connection.</p>
+    <ol class="steps" aria-label="How it works">
+      <li><span class="step-n" aria-hidden="true">1</span> Paste any public wallet</li>
+      <li><span class="step-n" aria-hidden="true">2</span> We check live liquidity</li>
+      <li><span class="step-n" aria-hidden="true">3</span> See what's really exitable</li>
+    </ol>
+    <form id="walletForm" class="walletbar">
+      <label class="sr-only" for="walletInput">Solana wallet address</label>
+      <input id="walletInput" type="text" spellcheck="false" autocomplete="off"
+             placeholder="Paste a public Solana wallet address…" aria-describedby="walletHint">
+      <button type="submit" id="checkBtn">Check real worth</button>
+    </form>
+    <div class="hero-actions">
+      <button id="demoBtn" class="ghost" type="button">▶ Demo portfolio</button>
+      <button id="exampleBtn" class="ghost" type="button">Try an example wallet</button>
+      <span class="hint" id="walletHint">Read-only. We never ask you to connect or sign anything.</span>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <div id="errorPanel" class="error-panel hidden" role="alert">
+      <p id="errorText"></p>
+      <button id="retryBtn" type="button">Retry</button>
+    </div>
+    <div id="skeleton" class="skeleton hidden" aria-hidden="true">
+      <div class="sk sk-label"></div>
+      <div class="sk-row"><div class="sk sk-num"></div><div class="sk sk-num"></div><div class="sk sk-num"></div></div>
+      <div class="sk sk-bar"></div>
+      <div class="sk sk-line"></div>
+    </div>
+  </section>
+
+  <section id="result" class="result hidden" aria-label="Real worth result">
+    <div class="scorecard" id="scorecard">
+      <div class="sc-head">
+        <div>
+          <div class="sc-label" id="scLabel">DEMO PORTFOLIO · LIVE PRICES</div>
+          <div class="sc-wallet" id="scWallet"></div>
+        </div>
+        <div class="sc-logo"><span aria-hidden="true">◈</span> RealWorth</div>
+      </div>
+      <div class="sc-numbers">
+        <div class="sc-num">
+          <span class="sc-num-label">Wallet says</span>
+          <span class="sc-num-value dim" id="nominalValue">—</span>
+        </div>
+        <div class="sc-arrow" aria-hidden="true">→</div>
+        <div class="sc-num">
+          <span class="sc-num-label">You could really get*</span>
+          <span class="sc-num-value accent" id="realValue">—</span>
+        </div>
+        <div class="sc-pct">
+          <span id="realPct">—</span>
+          <small>is real money</small>
+        </div>
+      </div>
+      <div class="bar" role="img" id="barImg" aria-label="Share of wallet value that is realizable">
+        <div class="bar-real" id="barReal"></div><div class="bar-mirage" id="barMirage"></div>
+      </div>
+      <div class="bar-legend"><span class="dot real"></span> Realizable <span class="dot mirage"></span> Mirage money <b id="mirageValue"></b></div>
+      <p class="sc-foot">*Estimate from live pool reserve &amp; 24h volume per token — not a guarantee of an actual sale price.
+      <span id="checkedAt"></span> Data by CoinGecko API · Solana mainnet balances.</p>
+    </div>
+    <div class="share-row">
+      <button id="copyBtn" class="ghost" type="button" aria-label="Copy share text to clipboard">Copy share text</button>
+      <button id="downloadBtn" class="ghost" type="button" aria-label="Download scorecard as PNG image">Download card (PNG)</button>
+    </div>
+
+    <h2 class="section-title">Position by position</h2>
+    <p class="section-sub">Each row: what the wallet claims (struck through) vs what an exit could
+    realistically return, with the live pool reserve and 24h volume behind the grade.</p>
+    <div id="positions" class="positions"></div>
+  </section>
+
+  <section class="explain" aria-label="What the numbers mean">
+    <h2 class="section-title">Nominal vs realizable, in plain words</h2>
+    <div class="explain-grid">
+      <div class="explain-card">
+        <h3><span class="dot mirage"></span> Nominal value — “wallet says”</h3>
+        <p>Amount × last price. That's the number every wallet app shows. For a thin
+        long-tail token it assumes you could sell your whole bag at that price.
+        You can't: your own sale would crash the pool.</p>
+      </div>
+      <div class="explain-card">
+        <h3><span class="dot real"></span> Realizable value — “reality says”</h3>
+        <p>What an exit could plausibly return today, given the pool's total reserve
+        and how much actually traded in the last 24 hours. Deep markets (SOL, USDC)
+        stay at ~100%. Bags bigger than their pool get cut hard.</p>
+      </div>
+    </div>
+    <h3 class="grades-title">The grades</h3>
+    <ul class="grades-legend">
+      <li><span class="grade solid">SOLID</span> ≥97% exitable — deep market, sell any time.</li>
+      <li><span class="grade mostly">MOSTLY REAL</span> 85–97% — small slippage on exit.</li>
+      <li><span class="grade thin">THIN EXIT</span> 55–85% — selling moves the price against you.</li>
+      <li><span class="grade trapped">TRAPPED</span> 25–55% — exit takes time and luck.</li>
+      <li><span class="grade mirage">MIRAGE MONEY</span> &lt;25% — paper wealth; the pool can't pay you.</li>
+    </ul>
+  </section>
+
+  <section class="how">
+    <div class="how-card">
+      <h3>How CoinGecko API is used</h3>
+      <p>Every price, pool reserve and 24h volume figure comes from CoinGecko's
+      onchain data, through a same-origin proxy so the API key stays server-side:</p>
+      <ul>
+        <li><code>GET /onchain/networks/solana/tokens/multi/{mints}</code> — price,
+        <code>total_reserve_in_usd</code> and <code>volume_usd.h24</code> for every
+        token in the wallet (30 mints per call).</li>
+        <li><code>GET /onchain/networks/solana/new_pools</code> — picks the demo's
+        brand-new thin pools live, so the contrast is always real.</li>
+      </ul>
+      <p>No static lists, no guessed prices. Attribution: <b>Data by CoinGecko API</b>.</p>
+    </div>
+    <div class="how-card">
+      <h3>How Solana is used</h3>
+      <p>Balances are read directly from Solana mainnet public RPC
+      (<code>getBalance</code> + <code>getTokenAccountsByOwner</code> for SPL and
+      Token-2022), through a proxy that only allows those read-only methods.
+      No connection, no signatures, no custody, no keys — paste any public
+      address and audit it.</p>
+    </div>
+    <div class="how-card">
+      <h3>The math, in the open</h3>
+      <p>Per position, an <b>exit factor</b> between 2% and 100%:</p>
+      <p class="formula"><code>factor = √( reserve/(reserve+2·position) × vol24/(vol24+position) )</code></p>
+      <p>Two questions: is the pool deep enough to absorb your sale, and does
+      enough trade each day for you to get out? <b>Example:</b> an $8,000 bag in a
+      pool with $6,000 reserve and $2,000 daily volume →
+      √(6000/22000 × 2000/10000) ≈ 23% → about <b>$1,868</b> realizable,
+      grade MIRAGE MONEY. The model is one small, unit-tested file in the repo.</p>
+    </div>
+    <div class="how-card">
+      <h3>Honest limits</h3>
+      <ul>
+        <li>An <b>estimate</b>, not a quote: a real sale depends on routing, timing
+        and other sellers. Treat realizable value as the order of magnitude you
+        could actually exit with.</li>
+        <li>Read-only public RPC; the app never asks for keys, signatures or a
+        wallet connection.</li>
+        <li>If no CoinGecko API key is configured server-side, the proxy falls
+        back to GeckoTerminal's public API — CoinGecko's onchain dataset, same
+        response shape — and declares it in a response header.</li>
+        <li>Wallets with more than 60 tokens are priced on their first 60 mints;
+        positions under $0.50 are hidden as dust.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>RealWorth · built for the Superteam × CoinGecko Long Tail hackathon · Consumer Apps</span>
+  <span>Data by CoinGecko API · Solana mainnet</span>
+</footer>
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
