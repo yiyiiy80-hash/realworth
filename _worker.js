@@ -40,14 +40,16 @@ export default {
       return json({ error: 'upstream_unreachable' }, 502);
     }
     const body = await res.text();
-    const out = new Response(body, {
-      status: res.status,
-      headers: {
-        'content-type': 'application/json',
-        'cache-control': res.ok ? 'public, max-age=120' : 'no-store',
-        'x-realworth-source': env.COINGECKO_API_KEY ? 'coingecko-api' : 'geckoterminal-public',
-      },
-    });
+    const headersOut = {
+      'content-type': 'application/json',
+      'cache-control': res.ok ? 'public, max-age=120' : 'no-store',
+      'x-realworth-source': env.COINGECKO_API_KEY ? 'coingecko-api' : 'geckoterminal-public',
+    };
+    // Pass the upstream rate-limit hint through so the client's backoff
+    // can honor it instead of guessing.
+    const retryAfter = res.headers.get('retry-after');
+    if (retryAfter) headersOut['retry-after'] = retryAfter;
+    const out = new Response(body, { status: res.status, headers: headersOut });
     if (res.ok) ctx.waitUntil(cache.put(cacheKey, out.clone()));
     return out;
   },

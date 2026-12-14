@@ -21,12 +21,22 @@ signatures, read-only.
    real public address in one click.
 2. **We check live liquidity** — CoinGecko pool reserve + 24h volume for
    every position.
-3. **See what's really exitable** — a scorecard (wallet says → you could
-   really get, % real money, mirage money), every position graded
-   SOLID → MIRAGE MONEY, and a shareable card (copy text / download PNG).
+3. **See what's really exitable** — a "statement of real worth" scorecard:
+   a plain-language verdict ("This balance is mostly a mirage"), wallet
+   says → you could really get, % real money, summary chips (positions
+   audited / trapped / mirage), and the **biggest illusion** called out by
+   name. Every position is graded SOLID → MIRAGE MONEY with its paper loss
+   (−$X paper), days-of-24h-volume and %-of-pool-reserve context, sortable
+   by biggest illusion / largest / worst exit. Share via native share
+   sheet, copy text (includes the biggest illusion), a `?wallet=` deep
+   link that re-runs the check, or a downloadable PNG statement card.
 
 The page explains itself: nominal vs realizable in plain words, what each
-grade means, the formula with a worked numeric example, and honest limits.
+grade means, the formula with a worked numeric example, an **interactive
+calculator** that runs the same unit-tested model on your own numbers
+(presets: deep market / thin pool / mirage bag), and honest limits. The
+identity is a light paper bank statement — serif display type, mono
+figures, green ink and red pencil — deliberately unlike a dark dashboard.
 
 ## How it works
 
@@ -47,7 +57,8 @@ grade means, the formula with a worked numeric example, and honest limits.
 
 ## Robustness & UX states
 
-- Loading skeleton + status line; invalid address, empty wallet and
+- Loading skeleton + staged status line ("Reading balances…", "Checking
+  live CoinGecko liquidity for N tokens…"); invalid address, empty wallet and
   dust-only wallet each get a specific, friendly message; network/API
   failures show an error panel with a **Retry** button — never a broken
   page or an endless spinner.
@@ -67,7 +78,11 @@ The Cloudflare worker proxies CoinGecko server-side. If the
 otherwise it falls back to GeckoTerminal's public API — CoinGecko's onchain
 dataset with the same response shape — so the demo is live with zero
 secrets. The response header `x-realworth-source` says which path served
-you, and the UI declares the fallback in its "Honest limits" card. Wallet
+you, and the UI declares which source actually served each check, right on
+the statement ("Data by CoinGecko API", or the GeckoTerminal fallback when
+no key is configured) and in its "Honest limits" card. The worker also
+passes the upstream `Retry-After` header through so client backoff honors
+the real rate-limit hint. Wallet
 balances always come from Solana public RPC (the CoinGecko wallet-balance
 API is not on the Demo plan). Realizable value is an estimate, not a quote
 or a guarantee of an actual sale price. Wallets with more than 60 tokens

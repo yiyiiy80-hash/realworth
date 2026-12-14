@@ -5,20 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RealWorth — What is your Solana wallet really worth?</title>
 <meta name="description" content="Paste a Solana wallet. RealWorth shows nominal value vs realizable value, discounting long-tail tokens with no real exit liquidity. Data by CoinGecko API.">
+<meta name="theme-color" content="#f7f3ea">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RealWorth — Your wallet says $X. Reality says $Y.">
+<meta property="og:description" content="Nominal vs realizable value for any Solana wallet, from live CoinGecko pool reserve & 24h volume. Read-only, no wallet connection.">
+<meta property="og:url" content="https://realworth-long-tail.pages.dev/">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/css/style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90' fill='%232ee6a8'%3E◈%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%231a241e'/%3E%3Ctext x='50' y='72' font-size='62' text-anchor='middle' fill='%23f7f3ea'%3E%E2%97%88%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="logo" aria-hidden="true">◈</span> RealWorth</div>
-  <div class="badge" id="modeBadge">LIVE DATA</div>
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◈</span>
+    <span class="brand-text">RealWorth<small>wallet statement · Solana</small></span>
+  </div>
+  <div class="badge" id="modeBadge" title="Prices, pool reserve and 24h volume are fetched live">● LIVE DATA</div>
 </header>
 
 <main>
   <section class="hero">
+    <p class="eyebrow">Nominal value is a claim. Realizable value is cash.</p>
     <h1>Your wallet says $X.<br><span class="accent">Reality says $Y.</span></h1>
     <p class="sub">Long-tail tokens can look rich on paper and be impossible to sell.
-    RealWorth values every position by what its pool can actually absorb —
+    RealWorth audits every position against what its pool can actually absorb —
     live CoinGecko liquidity &amp; volume, transparent math, no wallet connection.</p>
     <ol class="steps" aria-label="How it works">
       <li><span class="step-n" aria-hidden="true">1</span> Paste any public wallet</li>
@@ -29,12 +39,12 @@
       <label class="sr-only" for="walletInput">Solana wallet address</label>
       <input id="walletInput" type="text" spellcheck="false" autocomplete="off"
              placeholder="Paste a public Solana wallet address…" aria-describedby="walletHint">
-      <button type="submit" id="checkBtn">Check real worth</button>
+      <button type="submit" id="checkBtn">Audit my wallet →</button>
     </form>
     <div class="hero-actions">
       <button id="demoBtn" class="ghost" type="button">▶ Demo portfolio</button>
       <button id="exampleBtn" class="ghost" type="button">Try an example wallet</button>
-      <span class="hint" id="walletHint">Read-only. We never ask you to connect or sign anything.</span>
+      <span class="hint" id="walletHint">Read-only · never connect · never sign · never share a seed phrase</span>
     </div>
     <p id="status" class="status" role="status" aria-live="polite"></p>
     <div id="errorPanel" class="error-panel hidden" role="alert">
@@ -51,6 +61,7 @@
 
   <section id="result" class="result hidden" aria-label="Real worth result">
     <div class="scorecard" id="scorecard">
+      <div class="sc-strip"><span>STATEMENT OF REAL WORTH</span><span id="scStripDate"></span></div>
       <div class="sc-head">
         <div>
           <div class="sc-label" id="scLabel">DEMO PORTFOLIO · LIVE PRICES</div>
@@ -58,9 +69,11 @@
         </div>
         <div class="sc-logo"><span aria-hidden="true">◈</span> RealWorth</div>
       </div>
+      <p class="verdict" id="verdict"></p>
+      <p class="verdict-sub" id="verdictSub"></p>
       <div class="sc-numbers">
         <div class="sc-num">
-          <span class="sc-num-label">Wallet says</span>
+          <span class="sc-num-label">Wallet says (nominal)</span>
           <span class="sc-num-value dim" id="nominalValue">—</span>
         </div>
         <div class="sc-arrow" aria-hidden="true">→</div>
@@ -77,17 +90,31 @@
         <div class="bar-real" id="barReal"></div><div class="bar-mirage" id="barMirage"></div>
       </div>
       <div class="bar-legend"><span class="dot real"></span> Realizable <span class="dot mirage"></span> Mirage money <b id="mirageValue"></b></div>
+      <div class="sc-chips" id="scChips" aria-label="Portfolio summary"></div>
+      <p class="culprit hidden" id="culprit"></p>
       <p class="sc-foot">*Estimate from live pool reserve &amp; 24h volume per token — not a guarantee of an actual sale price.
-      <span id="checkedAt"></span> Data by CoinGecko API · Solana mainnet balances.</p>
+      <span id="checkedAt"></span> <span id="sourceLine">Data by CoinGecko API</span> · Solana mainnet balances.</p>
     </div>
     <div class="share-row">
+      <button id="shareBtn" class="ghost hidden" type="button">Share…</button>
       <button id="copyBtn" class="ghost" type="button" aria-label="Copy share text to clipboard">Copy share text</button>
+      <button id="linkBtn" class="ghost" type="button" aria-label="Copy a link to this check">Copy link to this check</button>
       <button id="downloadBtn" class="ghost" type="button" aria-label="Download scorecard as PNG image">Download card (PNG)</button>
     </div>
 
-    <h2 class="section-title">Position by position</h2>
-    <p class="section-sub">Each row: what the wallet claims (struck through) vs what an exit could
-    realistically return, with the live pool reserve and 24h volume behind the grade.</p>
+    <div class="positions-head">
+      <div>
+        <h2 class="section-title">Position by position</h2>
+        <p class="section-sub">Claimed value (struck through) vs what an exit could realistically
+        return, with the live pool reserve, 24h volume and exit context behind each grade.</p>
+      </div>
+      <div class="sortbar" role="group" aria-label="Sort positions">
+        <span class="sort-label">Sort</span>
+        <button type="button" class="sort-btn" data-sort="illusion" aria-pressed="true">Biggest illusion</button>
+        <button type="button" class="sort-btn" data-sort="size" aria-pressed="false">Largest</button>
+        <button type="button" class="sort-btn" data-sort="worst" aria-pressed="false">Worst exit</button>
+      </div>
+    </div>
     <div id="positions" class="positions"></div>
   </section>
 
@@ -115,6 +142,40 @@
       <li><span class="grade trapped">TRAPPED</span> 25–55% — exit takes time and luck.</li>
       <li><span class="grade mirage">MIRAGE MONEY</span> &lt;25% — paper wealth; the pool can't pay you.</li>
     </ul>
+  </section>
+
+  <section class="calc" aria-label="Try the exit-factor model yourself">
+    <div class="calc-head">
+      <h2>Try the model yourself</h2>
+      <p>The exact formula used above — change the numbers and watch a “rich” bag
+      deflate. No black box.</p>
+    </div>
+    <div class="calc-grid">
+      <div class="calc-inputs">
+        <label>Your position (nominal $)
+          <input id="calcPos" type="number" min="0" step="any" value="8000" inputmode="decimal">
+        </label>
+        <label>Pool reserve ($)
+          <input id="calcReserve" type="number" min="0" step="any" value="6000" inputmode="decimal">
+        </label>
+        <label>24h volume ($)
+          <input id="calcVol" type="number" min="0" step="any" value="2000" inputmode="decimal">
+        </label>
+        <div class="calc-presets" role="group" aria-label="Calculator presets">
+          <button type="button" class="preset" data-preset="deep">Deep market</button>
+          <button type="button" class="preset" data-preset="thin">Thin pool</button>
+          <button type="button" class="preset" data-preset="mirage">Mirage bag</button>
+        </div>
+      </div>
+      <div class="calc-out" aria-live="polite">
+        <div class="calc-formula" id="calcFormula"></div>
+        <div class="calc-result">
+          <span class="calc-real" id="calcReal">—</span>
+          <span class="grade mirage" id="calcGrade">—</span>
+        </div>
+        <p class="calc-note" id="calcNote"></p>
+      </div>
+    </div>
   </section>
 
   <section class="how">
@@ -147,7 +208,8 @@
       enough trade each day for you to get out? <b>Example:</b> an $8,000 bag in a
       pool with $6,000 reserve and $2,000 daily volume →
       √(6000/22000 × 2000/10000) ≈ 23% → about <b>$1,868</b> realizable,
-      grade MIRAGE MONEY. The model is one small, unit-tested file in the repo.</p>
+      grade MIRAGE MONEY. The model is one small, unit-tested file in the repo —
+      and the calculator above runs it live.</p>
     </div>
     <div class="how-card">
       <h3>Honest limits</h3>
@@ -159,9 +221,12 @@
         wallet connection.</li>
         <li>If no CoinGecko API key is configured server-side, the proxy falls
         back to GeckoTerminal's public API — CoinGecko's onchain dataset, same
-        response shape — and declares it in a response header.</li>
+        response shape — and the statement above declares which source served
+        your check.</li>
         <li>Wallets with more than 60 tokens are priced on their first 60 mints;
-        positions under $0.50 are hidden as dust.</li>
+        positions under $0.50 are hidden as dust. “Days of volume” and
+        “% of pool” are simple ratios of the same live figures, shown for
+        context, not a sell schedule.</li>
       </ul>
     </div>
   </section>

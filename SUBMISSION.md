@@ -11,15 +11,22 @@ Every wallet app values you at amount × price. For long-tail tokens that is
 fiction: an $8,000 "position" in a pool with $1,200 reserve and $10/day of
 volume will never become $8,000. RealWorth makes the gap visible and
 shareable: "Your wallet says $X. Reality says $Y." Paste a public Solana
-address (read-only, no connection, no signatures) and get a scorecard —
-wallet says → you could really get, % real money, mirage money — with every
-position graded SOLID → MIRAGE MONEY and a downloadable PNG card. A live
+address (read-only, no connection, no signatures) and get a "statement of
+real worth": a plain-language verdict ("This balance is mostly a mirage"),
+wallet says → you could really get, % real money, mirage money, and the
+biggest illusion called out by name. Every position is graded
+SOLID → MIRAGE MONEY with its paper loss, days-of-volume and %-of-pool
+context, sortable three ways. Sharing is built in: native share sheet,
+copy text, a ?wallet= deep link that re-runs the check, and a downloadable
+PNG statement card. An interactive calculator runs the exact same
+unit-tested model on your own numbers, so the math is never a black box. A live
 demo portfolio (real SOL/USDC/BONK plus brand-new thin pools picked live)
 loads by default and an example wallet runs in one click, so anyone gets it
 in ten seconds with zero setup. The page explains nominal vs realizable in
 plain words, what each grade means, the exact formula with a worked numeric
 example, and its honest limits (estimate, not a quote; read-only public
-RPC; declared GeckoTerminal fallback when no API key is configured).
+RPC; the statement itself declares whether CoinGecko API or its
+GeckoTerminal public dataset served the check).
 Loading, invalid-address, empty-wallet and API-error states are all handled
 with specific messages and a retry button; requests time out and retry
 429/5xx with backoff, so the demo never hangs.

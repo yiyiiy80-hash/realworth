@@ -36,7 +36,12 @@ export function valuePortfolio(positions) {
       reserveUsd: p.reserveUsd,
       volume24hUsd: p.volume24hUsd,
     });
-    return { ...p, nominal, factor, realizable: nominal * factor, grade: gradeOf(factor) };
+    const realizable = nominal * factor;
+    return {
+      ...p, nominal, factor, realizable,
+      illusion: nominal - realizable, // paper value that cannot exit
+      grade: gradeOf(factor),
+    };
   }).sort((a, b) => b.nominal - a.nominal);
   const nominal = rows.reduce((s, r) => s + r.nominal, 0);
   const realizable = rows.reduce((s, r) => s + r.realizable, 0);
@@ -44,5 +49,29 @@ export function valuePortfolio(positions) {
     rows, nominal, realizable,
     mirage: nominal - realizable,
     realPct: nominal > 0 ? (realizable / nominal) * 100 : 100,
+  };
+}
+
+// Plain-language context ratios from the same live figures (not a sell
+// schedule): how many days of 24h volume the bag represents, and how big
+// it is versus the whole pool reserve. Infinity = no market to measure.
+export function exitContext({ nominal, reserveUsd, volume24hUsd }) {
+  return {
+    daysOfVolume: volume24hUsd > 0 ? nominal / volume24hUsd : Infinity,
+    poolSharePct: reserveUsd > 0 ? (nominal / reserveUsd) * 100 : Infinity,
+  };
+}
+
+// Portfolio-level summary for the verdict line and share text.
+export function summarize(result) {
+  const rows = result?.rows || [];
+  const biggest = rows.reduce(
+    (best, r) => (!best || r.illusion > best.illusion ? r : best), null);
+  return {
+    count: rows.length,
+    solidCount: rows.filter((r) => r.factor >= 0.85).length,
+    trappedCount: rows.filter((r) => r.factor < 0.55).length, // TRAPPED or worse
+    mirageCount: rows.filter((r) => r.factor < 0.25).length,  // MIRAGE MONEY
+    biggestIllusion: biggest && biggest.illusion > 0 ? biggest : null,
   };
 }

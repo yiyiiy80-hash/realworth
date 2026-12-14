@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { exitFactor, valuePortfolio, gradeOf } from '../assets/js/haircut.js';
+import { exitFactor, valuePortfolio, gradeOf, exitContext, summarize } from '../assets/js/haircut.js';
 
 // Major: deep reserve + volume -> ~full value
 assert.ok(exitFactor({ positionUsd: 5000, reserveUsd: 1.5e10, volume24hUsd: 1.7e9 }) > 0.999);
@@ -45,4 +45,35 @@ for (const p of [1, 1e6, 1e12]) {
   const f = exitFactor({ positionUsd: p, reserveUsd: 10, volume24hUsd: 1 });
   assert.ok(f >= 0.02 && f <= 1);
 }
+// Illusion = nominal - realizable, per row and in total
+for (const r of v.rows) assert.ok(Math.abs(r.illusion - (r.nominal - r.realizable)) < 1e-9);
+assert.ok(Math.abs(v.rows.reduce((s, r) => s + r.illusion, 0) - v.mirage) < 1e-9);
+// exitContext ratios + no-market infinities
+const ctx = exitContext({ nominal: 8000, reserveUsd: 6000, volume24hUsd: 2000 });
+assert.strictEqual(ctx.daysOfVolume, 4);
+assert.ok(Math.abs(ctx.poolSharePct - 133.33) < 0.01);
+const noCtx = exitContext({ nominal: 100, reserveUsd: 0, volume24hUsd: 0 });
+assert.strictEqual(noCtx.daysOfVolume, Infinity);
+assert.strictEqual(noCtx.poolSharePct, Infinity);
+// summarize: counts + biggest illusion is the dust bag, not the major
+const sum = summarize(v);
+assert.strictEqual(sum.count, 2);
+assert.strictEqual(sum.solidCount, 1);   // SOL
+assert.strictEqual(sum.trappedCount, 1); // DUST (<55%)
+assert.strictEqual(sum.mirageCount, 1);  // DUST (<25%)
+assert.strictEqual(sum.biggestIllusion.symbol, 'DUST');
+// All-solid portfolio: no trapped, biggest illusion still the largest gap
+const solid = summarize(valuePortfolio([
+  { symbol: 'USDC', amount: 1000, priceUsd: 1, reserveUsd: 1e10, volume24hUsd: 1e9 },
+]));
+assert.strictEqual(solid.trappedCount, 0);
+assert.strictEqual(solid.mirageCount, 0);
+// Empty portfolio summary never crashes
+const emptySum = summarize(valuePortfolio([]));
+assert.strictEqual(emptySum.count, 0);
+assert.strictEqual(emptySum.biggestIllusion, null);
+// Calculator presets (mirrored in the UI) land in the expected grades
+assert.strictEqual(gradeOf(exitFactor({ positionUsd: 5000, reserveUsd: 5e7, volume24hUsd: 8e6 })).label, 'SOLID');
+assert.strictEqual(gradeOf(exitFactor({ positionUsd: 8000, reserveUsd: 6000, volume24hUsd: 2000 })).label, 'MIRAGE MONEY');
+assert.ok(exitFactor({ positionUsd: 25000, reserveUsd: 1200, volume24hUsd: 10 }) <= 0.03);
 console.log('haircut tests: ALL PASS', { nominal: v.nominal.toFixed(2), realizable: v.realizable.toFixed(2), realPct: v.realPct.toFixed(1) });
